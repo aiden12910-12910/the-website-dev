@@ -86,3 +86,16 @@ In Cloudflare Workers & Pages, open the deployed Worker > Settings > Domains & R
 - Add Cloudflare WAF/rate-limiting rules where available on your account. Turnstile and the platform's default DDoS protection do not replace authorization or careful rate limiting.
 - Do not put any secret in `public/`, `admin.js`, `content.json`, or GitHub.
 - This project does not modify or deploy the original `the-website` repository.
+
+
+## Required production Worker variables
+
+- `GITHUB_CLIENT_ID` (plain-text variable)
+- `GITHUB_CLIENT_SECRET` (secret)
+- `DEVELOPER_EMAILS` (plain-text variable; one verified GitHub email per line)
+- `AUTH_SECRET` (secret; long random value)
+- `TURNSTILE_SITE_KEY` (plain-text variable)
+- `TURNSTILE_SECRET` (secret)
+- `GITHUB_CALLBACK_URL` (optional plain-text variable; if set, use `https://the-website-dev.plat1num.dpdns.org/auth/github/callback`)
+
+The Worker exposes the public Turnstile Site Key through `/api/config`. The Secret Key remains server-side. Protected content API requests authenticate using the `twd_session` HttpOnly cookie; the browser does not store a bearer session token.
