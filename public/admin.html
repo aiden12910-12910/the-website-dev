@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>the-website-dev · Content Manager</title>
+<link rel="stylesheet" href="admin.css">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<header><h1>the-website-dev</h1><span>Content Manager</span></header>
+<main>
+<section class="notice" id="login">
+  <h2>Developer sign-in</h2>
+  <p>Complete the security check, then sign in with GitHub. Access is limited to verified email addresses on the Worker allowlist.</p>
+  <div id="turnstile"></div>
+  <p id="status" role="status"></p>
+  <button id="githubLogin" disabled>Continue with GitHub</button>
+  <p class="muted">No password or email delivery service is used. GitHub confirms your email address.</p>
+</section>
+<section id="editor" hidden>
+  <div class="toolbar">
+    <button id="addBox">Add box</button><button id="addLink">Add link</button><button id="addPromo">Add promo</button>
+    <button id="refresh">Reload from Worker</button><button id="save">Save to Worker</button><button id="export">Download JSON</button>
+    <button id="logout">Sign out</button>
+  </div>
+  <div class="layout">
+    <aside><h2>Items</h2><div id="items"></div></aside>
+    <section class="form">
+      <h2>Selected item</h2>
+      <label>ID<input id="id" disabled></label>
+      <label>Type<select id="type"><option>box</option><option>link</option><option>promo</option></select></label>
+      <label>Name<input id="name"></label>
+      <label>Content<textarea id="content" rows="5"></textarea></label>
+      <label>URL<input id="url" type="url"></label>
+      <label>Open mode<select id="open"><option value="href">href</option><option value="opensiteinside">opensiteinside</option></select></label>
+      <label>Background<input id="bg" type="color" value="#ffffff"></label>
+      <label>Text<input id="fg" type="color" value="#222222"></label>
+      <label>Border<input id="border" type="color" value="#dddddd"></label>
+      <label>Preset<select id="preset"><option value="">Custom</option><option value="privacy">Privacy</option><option value="information">Information</option><option value="migration">Migration</option><option value="promo">Promo</option></select></label>
+      <label class="check"><input id="enabled" type="checkbox" checked> Enabled</label>
+      <div class="toolbar"><button id="applyItem">Apply item</button><button id="up">Move up</button><button id="down">Move down</button><button id="remove">Delete</button></div>
+    </section>
+    <section><h2>Raw JSON</h2><textarea id="json" rows="28" spellcheck="false"></textarea><button id="applyJson">Apply JSON</button></section>
+  </div>
+</section>
+</main>
+<script src="admin.js"></script>
+</body></html>
