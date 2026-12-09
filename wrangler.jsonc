@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "the-website-dev",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/auth/*", "/health"]
+  },
+  "kv_namespaces": [
+    { "binding": "AUTH_KV", "id": "REPLACE_WITH_AUTH_KV_NAMESPACE_ID" },
+    { "binding": "CONTENT_KV", "id": "REPLACE_WITH_CONTENT_KV_NAMESPACE_ID" }
+  ]
+}
