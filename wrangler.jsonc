@@ -8,8 +8,13 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/auth/*", "/health"]
   },
-  "kv_namespaces": [
-    { "binding": "AUTH_KV", "id": "REPLACE_WITH_AUTH_KV_NAMESPACE_ID" },
-    { "binding": "CONTENT_KV", "id": "REPLACE_WITH_CONTENT_KV_NAMESPACE_ID" }
-  ]
-}
+"kv_namespaces": [
+  {
+    "binding": "AUTH_KV",
+    "id": "a608ff7512e44589b72aa51d00898d34"
+  },
+  {
+    "binding": "CONTENT_KV",
+    "id": "854b7bc24bee4dc896fb6ee1b181570"
+  }
+]
