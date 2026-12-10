@@ -37,7 +37,7 @@ OAuth requests only `read:user user:email` and are used for identity verificatio
 Only `AUTH_KV` remains for short-lived OAuth state. `CONTENT_KV` is no longer used. Keep its existing namespace intact until the new flow is verified; it can be detached later.
 
 ## Content editing
-The admin reads and writes repository `aiden12910-12910/the-website`, branch `main`, file `content.json`. Save creates a normal commit. If the main site is connected to GitHub for deployment, its existing integration handles deployment. This project does not add or enable a new deployment trigger.
+The admin reads and writes repository `aiden12910-12910/the-website`, branch `main`, file `public/content.json`. Save creates a normal commit. If the main site is connected to GitHub for deployment, its existing integration handles deployment. This project does not add or enable a new deployment trigger.
 
 The migration JSON remains available as a fallback import source during transition. The main site's local `content.json` is the source of truth.
 
