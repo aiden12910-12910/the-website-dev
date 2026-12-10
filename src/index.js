@@ -109,7 +109,7 @@ function githubHeaders(env,extra={}){
  return {Authorization:'Bearer '+env.GITHUB_REPO_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'the-website-dev',...extra};
 }
 function decodeGitHubBase64(value){
- const binary=atob(String(value||'').replace(/\\s/g,''));
+ const binary=atob(String(value||'').replace(/\s/g,''));
  return new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0)));
 }
 function encodeGitHubBase64(value){
@@ -146,7 +146,7 @@ async function apiContent(request,env){
   const allowedTypes=new Set(['box','link','promo','announcement','nav']);
   if(body.items.some(item=>!item||!allowedTypes.has(item.type)))return json({error:'An item has an unsupported content type'},400);
   try{
-   const {file}=await githubContentFile(env),text=JSON.stringify(body,null,2)+'\\n';
+   const {file}=await githubContentFile(env),text=JSON.stringify(body,null,2)+'\n';
    const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+CONTENT_PATH;
    const response=await fetch(url,{method:'PUT',headers:githubHeaders(env,{'Content-Type':'application/json'}),body:JSON.stringify({message:'Update website content from the-website-dev',content:encodeGitHubBase64(text),sha:file.sha,branch:'main'})});
    const result=await response.json().catch(()=>({}));
