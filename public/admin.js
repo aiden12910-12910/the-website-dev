@@ -41,7 +41,7 @@ $('githubLogin').onclick=()=>{
   $('githubLogin').disabled=true;
   location.href='/auth/github?turnstile='+encodeURIComponent(turnstileToken);
 };
-async function loadContent(){try{data=await api('/api/content');ensureData();render()}catch(e){status(e.message);showLogin()}}
+async function loadContent(){try{data=await api('/api/content');ensureData();render()}catch(e){status(e.message)}}
 function normalize(){
   data.items.sort((a,b)=>(a.order??a.id)-(b.order??b.id));
   const last=data.items.find(x=>x.lockedLast);
