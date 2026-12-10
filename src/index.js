@@ -103,7 +103,7 @@ async function githubCallback(request,env){
 }
 
 const GITHUB_REPOSITORY='aiden12910-12910/the-website';
-const CONTENT_PATH='content.json';
+const CONTENT_PATH='public/content.json';
 function githubHeaders(env,extra={}){
  if(!env.GITHUB_REPO_TOKEN)throw new Error('GITHUB_REPO_TOKEN is not configured on the Dev Worker.');
  return {Authorization:'Bearer '+env.GITHUB_REPO_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'the-website-dev',...extra};
