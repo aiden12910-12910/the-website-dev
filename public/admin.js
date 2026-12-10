@@ -129,7 +129,7 @@ $('applyJson').onclick=()=>{
   catch(e){alert('Invalid JSON: '+e.message)}
 };
 $('save').onclick=async()=>{
-  try{$('save').disabled=true;normalize();await api('/api/content',{method:'PUT',body:JSON.stringify(data)});status('Saved to GitHub. Deployment follows the main repository's existing deployment settings.');render()}
+  try{$('save').disabled=true;normalize();await api('/api/content',{method:'PUT',body:JSON.stringify(data)});status('Saved to GitHub. Deployment follows the main repository deployment settings.');render()}
   catch(e){status(e.message)}finally{$('save').disabled=false}
 };
 $('refresh').onclick=loadContent;
