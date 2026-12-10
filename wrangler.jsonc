@@ -12,10 +12,6 @@
   {
     "binding": "AUTH_KV",
     "id": "a608ff7512e44589b72aa51d00898d34"
-  },
-  {
-    "binding": "CONTENT_KV",
-    "id": "854b7bc24bee4dc896fbb6ee1b181570"
   }
 ]
 }
