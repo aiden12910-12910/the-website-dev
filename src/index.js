@@ -121,7 +121,24 @@ async function publicContent(request,env){
     if(!raw)return new Response(JSON.stringify({items:[],settings:{numbering:'continuous',moreInfoLockedLast:true,issuesAsSingleElement:true}}),{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
     const parsed=JSON.parse(raw);
     if(!parsed||!Array.isArray(parsed.items))return new Response(JSON.stringify({error:'Stored content has an invalid format'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
-    return new Response(raw,{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
+    const publicTypes=new Set(['box','link','promo','announcement','nav']);
+    const items=parsed.items.filter(item=>item&&publicTypes.has(item.type)).map(item=>({
+      id:item.id,
+      order:item.order,
+      type:item.type,
+      name:typeof item.name==='string'?item.name:'',
+      content:typeof item.content==='string'?item.content:'',
+      url:typeof item.url==='string'?item.url:'',
+      open:item.open==='opensiteinside'?'opensiteinside':'href',
+      enabled:item.enabled!==false,
+      lockedLast:item.lockedLast===true
+    }));
+    const allowedModules=new Set(['announcements','instructions','promo','links','issues','moreInfo','navigation']);
+    const layout=Array.isArray(parsed.settings&&parsed.settings.layout)
+      ?parsed.settings.layout.filter(key=>allowedModules.has(key))
+      :['announcements','instructions','promo','links','issues','moreInfo','navigation'];
+    const safePayload={items,settings:{layout}};
+    return new Response(JSON.stringify(safePayload),{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
   }catch{return new Response(JSON.stringify({error:'Content is temporarily unavailable'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}})}
 }
 async function apiContent(request,env){
