@@ -19,7 +19,7 @@
 </section>
 <section id="editor" hidden>
   <div class="toolbar">
-    <button id="addBox">Add box</button><button id="addLink">Add link</button><button id="addPromo">Add promo</button>
+    <button id="addBox">Add box</button><button id="addLink">Add link</button><button id="addPromo">Add promo</button><button id="addAnnouncement">Add announcement</button><button id="addNav">Add navigation link</button><button id="importLegacy">Import original site content</button>
     <button id="refresh">Reload from Worker</button><button id="save">Save to Worker</button><button id="export">Download JSON</button>
     <button id="logout">Sign out</button>
   </div>
@@ -27,8 +27,8 @@
     <aside><h2>Items</h2><div id="items"></div></aside>
     <section class="form">
       <h2>Selected item</h2>
-      <label>ID<input id="id"></label>
-      <label>Type<select id="type"><option>box</option><option>link</option><option>promo</option></select></label>
+      <label>ID<input id="id" type="number" step="1" inputmode="numeric"></label>
+      <label>Type<select id="type"><option>box</option><option>link</option><option>promo</option><option>announcement</option><option>nav</option></select></label>
       <label>Name<input id="name"></label>
       <label>Content<textarea id="content" rows="5"></textarea></label>
       <label>URL<input id="url" type="url"></label>
@@ -40,7 +40,7 @@
       <label class="check"><input id="enabled" type="checkbox" checked> Enabled</label>
       <div class="toolbar"><button id="applyItem">Apply item</button><button id="up">Move up</button><button id="down">Move down</button><button id="remove">Delete</button></div>
     </section>
-    <section><h2>Raw JSON</h2><textarea id="json" rows="28" spellcheck="false"></textarea><button id="applyJson">Apply JSON</button></section>
+    <section><h2>Page module order</h2><p class="muted">Move the retained HTML modules without editing their complex markup.</p><div id="moduleOrder"></div><h2>Raw JSON</h2><textarea id="json" rows="20" spellcheck="false"></textarea><button id="applyJson">Apply JSON</button></section>
   </div>
 </section>
 </main>

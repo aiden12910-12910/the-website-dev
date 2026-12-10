@@ -101,6 +101,46 @@ async function githubCallback(request,env){
     'Cache-Control':'no-store'
   }});
 }
+const PUBLIC_SITE_ORIGIN='https://the-website.plat1num.dpdns.org';
+function publicCorsHeaders(){
+  return {
+    'Access-Control-Allow-Origin':PUBLIC_SITE_ORIGIN,
+    'Access-Control-Allow-Methods':'GET, OPTIONS',
+    'Access-Control-Allow-Headers':'Content-Type',
+    'Vary':'Origin',
+    'Cache-Control':'no-store'
+  };
+}
+async function publicContent(request,env){
+  const origin=request.headers.get('Origin');
+  if(origin && origin!==PUBLIC_SITE_ORIGIN)return json({error:'Origin not allowed'},403);
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:publicCorsHeaders()});
+  if(request.method!=='GET')return new Response(JSON.stringify({error:'Method not allowed'}),{status:405,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
+  try{
+    const raw=await env.CONTENT_KV.get('content');
+    if(!raw)return new Response(JSON.stringify({items:[],settings:{numbering:'continuous',moreInfoLockedLast:true,issuesAsSingleElement:true}}),{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
+    const parsed=JSON.parse(raw);
+    if(!parsed||!Array.isArray(parsed.items))return new Response(JSON.stringify({error:'Stored content has an invalid format'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
+    const publicTypes=new Set(['box','link','promo','announcement','nav']);
+    const items=parsed.items.filter(item=>item&&publicTypes.has(item.type)).map(item=>({
+      id:item.id,
+      order:item.order,
+      type:item.type,
+      name:typeof item.name==='string'?item.name:'',
+      content:typeof item.content==='string'?item.content:'',
+      url:typeof item.url==='string'?item.url:'',
+      open:item.open==='opensiteinside'?'opensiteinside':'href',
+      enabled:item.enabled!==false,
+      lockedLast:item.lockedLast===true
+    }));
+    const allowedModules=new Set(['announcements','instructions','promo','links','issues','moreInfo','navigation']);
+    const layout=Array.isArray(parsed.settings&&parsed.settings.layout)
+      ?parsed.settings.layout.filter(key=>allowedModules.has(key))
+      :['announcements','instructions','promo','links','issues','moreInfo','navigation'];
+    const safePayload={items,settings:{layout}};
+    return new Response(JSON.stringify(safePayload),{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
+  }catch{return new Response(JSON.stringify({error:'Content is temporarily unavailable'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}})}
+}
 async function apiContent(request,env){
   if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
   if(request.method==='GET'){
@@ -131,6 +171,7 @@ export default {async fetch(request,env){
   }
   if(u.pathname==='/auth/github'&&request.method==='GET')return githubStart(request,env);
   if(u.pathname==='/auth/github/callback'&&request.method==='GET')return githubCallback(request,env);
+  if(u.pathname==='/api/public-content')return publicContent(request,env);
   if(u.pathname==='/api/content')return apiContent(request,env);
   if(u.pathname==='/health')return json({ok:true});
   return env.ASSETS.fetch(request);

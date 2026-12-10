@@ -80,12 +80,24 @@ In Cloudflare Workers & Pages, open the deployed Worker > Settings > Domains & R
 - `More Info` can be marked with `lockedLast: true`; the editor keeps it last.
 - GitHub Issues remains a single content item.
 
-## Important limitations
+## Main website integration
 
-- This admin currently saves JSON to the `CONTENT_KV` namespace. It does not yet automatically commit changes to the public GitHub repository or deploy the original website. Export `content.json` and integrate it into the original website through a separate reviewed update.
+The integration branch adds a public, read-only endpoint:
+
+- `GET https://the-website-dev.plat1num.dpdns.org/api/public-content`
+- It reads the `content` key from `CONTENT_KV`.
+- Browser CORS is restricted to `https://the-website.plat1num.dpdns.org`.
+- Only `GET` and `OPTIONS` are supported. The existing `/api/content` GET/PUT remains protected by the developer session.
+- The main website loads announcements, promotion cards, game links, and navigation from this endpoint. Its complex How to Use, Issues, and More Info markup stays in the main site's HTML and can be repositioned through `settings.layout`.
+
+### One-time import of existing main-site content
+
+After deploying this admin version, sign in and choose **Import original site content**. This imports the current main site's existing announcements, 35 game links, 5 navigation links, and promotion card into the editor. Items whose IDs already exist are kept rather than overwritten. Review the imported list and click **Save to Worker**.
+
+Do this import before deploying the matching main-site integration. Do not clear the `CONTENT_KV` namespace.
+
 - Add Cloudflare WAF/rate-limiting rules where available on your account. Turnstile and the platform's default DDoS protection do not replace authorization or careful rate limiting.
-- Do not put any secret in `public/`, `admin.js`, `content.json`, or GitHub.
-- This project does not modify or deploy the original `the-website` repository.
+- Do not put any secret in `public/`, `admin.js`, migration JSON, or GitHub.
 
 
 ## Required production Worker variables

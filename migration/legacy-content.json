@@ -1,0 +1,452 @@
+{
+  "items": [
+    {
+      "id": 2001,
+      "order": 0,
+      "type": "announcement",
+      "name": "Privacy / 隐私",
+      "content": "This site does NOT track anything you do inside the games. Games run in a cross-origin iframe, so their clicks and keystrokes never reach this page. Only actions on this page (clicking links, typing in the comment box, switching tabs, etc.) are logged every 60 seconds and sent to GitHub Issues.\n本站不会追踪你在游戏内的任何操作。游戏在跨域 iframe 中运行，因此游戏内的点击和按键永远不会传到这里。只有本页面上的操作（点击链接、在留言框输入、切换标签页等）会被记录，每 60 秒打包发送到 GitHub Issues。",
+      "enabled": true
+    },
+    {
+      "id": 2002,
+      "order": 1,
+      "type": "announcement",
+      "name": "Hosted on Cloudflare Workers / 托管",
+      "content": "This site has moved to Cloudflare Workers at the-website.plat1num.dpdns.org. Google sign-in is temporarily unavailable; manual login still works.\n本网站已迁移到 Cloudflare Workers，地址 the-website.plat1num.dpdns.org。Google 登录暂时不可用，手动登录仍然可用。",
+      "enabled": true
+    },
+    {
+      "id": 2003,
+      "order": 2,
+      "type": "announcement",
+      "name": "Private Domain & Permanent Migration / 私有域名与永久迁移",
+      "content": "I now own a private domain (plat1num.dpdns.org) and have permanently migrated this site away from Vercel to Cloudflare Workers. The Vercel deployment will no longer be updated or restored. All traffic and services are now fully powered by Cloudflare.\n我获得了私有域名（plat1num.dpdns.org），并已将本站从 Vercel 永久迁移至 Cloudflare Workers。Vercel 上的部署将不再更新或恢复。现在所有流量和服务均由 Cloudflare 提供支持。",
+      "enabled": true
+    },
+    {
+      "id": 1,
+      "order": 3,
+      "type": "link",
+      "name": "#NEW#-&GTA. Grand Theft Auto II · Web assembly tech,do not need your oen GTA 2 file(free)",
+      "content": "",
+      "url": "https://gta2.aidenliu2026.workers.dev",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 2,
+      "order": 4,
+      "type": "link",
+      "name": "#NEW#-&GTA. Grand Theft Auto III · Web assembly tech,do need your oen GTA 3 file(cost money)",
+      "content": "",
+      "url": "https://gta3-wasm.pages.dev/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 3,
+      "order": 5,
+      "type": "link",
+      "name": "#NEW#-&GTA. Vice City · Web assembly tech,do need your oen GTA VC file(cost money)",
+      "content": "",
+      "url": "https://gta-vice-city-wasm.pages.dev/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 4,
+      "order": 6,
+      "type": "link",
+      "name": "#NEW. Titan1um · Windows 95 in your browser / Titan1um · 浏览器里的 Win95",
+      "content": "",
+      "url": "https://titan1um.plat1num.dpdns.org/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 5,
+      "order": 7,
+      "type": "link",
+      "name": "#NEW. C0balt · TikTok-style HLS video site / C0balt · TikTok 风格 HLS 视频站",
+      "content": "",
+      "url": "https://c0balt.plat1num.dpdns.org/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 6,
+      "order": 8,
+      "type": "link",
+      "name": "1-1. Minecraft Java 1.5.2 (Very slow on Chromebook — not recommended; it may freeze the system. / 在 Chromebook 上非常慢，不建议使用，可能导致系统卡死。)",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/Eaglercraft/minecraft-github/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 7,
+      "order": 9,
+      "type": "link",
+      "name": "1-2. Spare link #1 — Minecraft Java 1.5.2 / 备用链接 #1",
+      "content": "",
+      "url": "https://minecraft-free-online.github.io/minecraft-github/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 8,
+      "order": 10,
+      "type": "link",
+      "name": "1-3. Spare link #2 — Minecraft Java 1.5.2 / 备用链接 #2",
+      "content": "",
+      "url": "https://eaglercraft.aidenliu2026.workers.dev/minecraft-github/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 9,
+      "order": 11,
+      "type": "link",
+      "name": "1-4. Spare link #3 — Minecraft Java 1.5.2 / 备用链接 #2",
+      "content": "",
+      "url": "https://d1tm91r4ytbt54.cloudfront.net/2779cbcb-a02f-48a3-9e2e-95a8d123d165/1685483461665/web/index.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 10,
+      "order": 12,
+      "type": "link",
+      "name": "2. Bilibili (Main Node) — opens in a new tab/ 哔哩哔哩（主节点）- 在新标签页打开",
+      "content": "",
+      "url": "https://bilibili.com",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 11,
+      "order": 13,
+      "type": "link",
+      "name": "3-1. Slope Pro (Includes Slope 1 & 3 — most recommended / 包含 Slope 1 和 3，最推荐)",
+      "content": "",
+      "url": "https://slope-pro.github.io/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 12,
+      "order": 14,
+      "type": "link",
+      "name": "3-2. Slope Pro (Spare link / 备用链接)",
+      "content": "",
+      "url": "https://slope-pro.aidenliu2026.workers.dev/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 13,
+      "order": 15,
+      "type": "link",
+      "name": "4. Neal.Fun (Interactive Sandbox — opens in a new tab / 交互式沙盒，在新标签页打开)",
+      "content": "",
+      "url": "https://neal.fun",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 14,
+      "order": 16,
+      "type": "link",
+      "name": "5-1. Sandoxels(From Neal.Fun-opens in a new tab / 在新标签页打开)",
+      "content": "",
+      "url": "https://neal.fun/sandboxels/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 15,
+      "order": 17,
+      "type": "link",
+      "name": "5-2. Sandboxels",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/sandboxels/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 16,
+      "order": 18,
+      "type": "link",
+      "name": "6. Chromebook Unlocked Hub — Classroom games / Chromebook 解锁中心 — 课堂游戏",
+      "content": "",
+      "url": "https://dnrweqffuwjtx.cloudfront.net/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 17,
+      "order": 19,
+      "type": "link",
+      "name": "7. Google Doodles (You can also search \"Google Games\" — opens in a new tab / 也可以搜索 “Google Games”，在新标签页打开)",
+      "content": "",
+      "url": "https://www.google.com/search?q=%E2%80%AAGoogle+games&safe=active&ssui=on",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 18,
+      "order": 20,
+      "type": "link",
+      "name": "8. Unblocked Websites (will be removed / 即将移除)",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/Unblocked-Websites/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 19,
+      "order": 21,
+      "type": "link",
+      "name": "9. Big rat's emporium",
+      "content": "",
+      "url": "https://bigratiscool.github.io/bigratemporium/htmlgames.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 20,
+      "order": 22,
+      "type": "link",
+      "name": "10-1. Minecraft Unblocked on GitHub (not just Minecraft / 不只是 Minecraft)",
+      "content": "",
+      "url": "https://minecraft-free-online.github.io/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 21,
+      "order": 23,
+      "type": "link",
+      "name": "10-2. Minecraft Unblocked on GitHub (not just Minecraft / 不只是 Minecraft)",
+      "content": "",
+      "url": "https://eaglercraft.aidenliu2026.workers.dev/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 22,
+      "order": 24,
+      "type": "link",
+      "name": "11-A. Basketball Random",
+      "content": "",
+      "url": "https://basketball-random.aidenliu2026.workers.dev/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 23,
+      "order": 25,
+      "type": "link",
+      "name": "11-B. Soccer Random",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/Soccer-Random/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 24,
+      "order": 26,
+      "type": "link",
+      "name": "11-C. Boxing Random",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/Boxing-Random/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 25,
+      "order": 27,
+      "type": "link",
+      "name": "11-D. Volleyball Random",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/Volleyball-Random/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 26,
+      "order": 28,
+      "type": "link",
+      "name": "12. Completely Science — Unblocked Games / Completely Science — 解锁游戏",
+      "content": "",
+      "url": "https://d1tmbzjih4bfq6.cloudfront.net/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 27,
+      "order": 29,
+      "type": "link",
+      "name": "13. 3kh0s lite",
+      "content": "",
+      "url": "https://3kh0s.github.io/games/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 28,
+      "order": 30,
+      "type": "link",
+      "name": "￥. Geometry Dash Games",
+      "content": "",
+      "url": "https://geometry-dash-games-unbanned.aidenliu2026.workers.dev/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 29,
+      "order": 31,
+      "type": "link",
+      "name": "￥-1-1. Geometry Dash Lite — Link 1 / 链接 1",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/geometry-dash-lite/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 30,
+      "order": 32,
+      "type": "link",
+      "name": "￥-1-2. Geometry Dash Lite — Link 2 / 链接 2",
+      "content": "",
+      "url": "https://geometry-dash-games-unbanned.aidenliu2026.workers.dev/play/geometry-dash-lite.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 31,
+      "order": 33,
+      "type": "link",
+      "name": "￥-2-1. Geometry Dash Meltdown — Link 1 / 链接 1",
+      "content": "",
+      "url": "https://aiden12910-12910.github.io/geometry-dash-meltdown/",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 32,
+      "order": 34,
+      "type": "link",
+      "name": "￥-2-2. Geometry Dash Meltdown — Link 2 / 链接 2",
+      "content": "",
+      "url": "https://geometry-dash-games-unbanned.aidenliu2026.workers.dev/play/geometry-dash-meltdown.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 33,
+      "order": 35,
+      "type": "link",
+      "name": "￥-3. Geometry Dash Subzero",
+      "content": "",
+      "url": "https://geometry-dash-games-unbanned.aidenliu2026.workers.dev/play/geometry-dash-subzero.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 34,
+      "order": 36,
+      "type": "link",
+      "name": "￥-4. Geometry Dash World",
+      "content": "",
+      "url": "https://geometry-dash-games-unbanned.aidenliu2026.workers.dev/play/geometry-dash-world.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 35,
+      "order": 37,
+      "type": "link",
+      "name": "￥-5. Geometry Dash Scratch",
+      "content": "",
+      "url": "https://geometry-dash-games-unbanned.aidenliu2026.workers.dev/play/geometry-dash-scratch.html",
+      "open": "opensiteinside",
+      "enabled": true
+    },
+    {
+      "id": 36,
+      "order": 38,
+      "type": "nav",
+      "name": "###. Main Menu on Cloudflare Workers (Main Menu / 主菜单)",
+      "content": "",
+      "url": "https://plat1num.dpdns.org/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 37,
+      "order": 39,
+      "type": "nav",
+      "name": "###. This website on Cloudflare Workers (Main site, latest version,my private domain / 主站，最新版本,我的私有域名)",
+      "content": "",
+      "url": "https://the-website.plat1num.dpdns.org/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 38,
+      "order": 40,
+      "type": "nav",
+      "name": "@. My repo on GitHub / 我的 GitHub 仓库",
+      "content": "",
+      "url": "https://github.com/aiden12910-12910/the-website/",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 39,
+      "order": 41,
+      "type": "nav",
+      "name": "@. Issues on GitHub / GitHub Issues",
+      "content": "",
+      "url": "https://github.com/aiden12910-12910/the-website/issues",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 40,
+      "order": 42,
+      "type": "nav",
+      "name": "MIT License / MIT 许可证",
+      "content": "",
+      "url": "https://the-website.plat1num.dpdns.org/License/LICENSE.txt",
+      "open": "href",
+      "enabled": true
+    },
+    {
+      "id": 1001,
+      "order": 43,
+      "type": "promo",
+      "name": "Grand Theft Auto Launcher",
+      "content": "🔥 NEW / 新上线 🔥\nWeb assembly tech",
+      "url": "https://gta-wasm-launcher.pages.dev/",
+      "open": "href",
+      "enabled": true
+    }
+  ],
+  "settings": {
+    "numbering": "continuous",
+    "moreInfoLockedLast": true,
+    "issuesAsSingleElement": true,
+    "layout": [
+      "announcements",
+      "instructions",
+      "promo",
+      "links",
+      "issues",
+      "moreInfo",
+      "navigation"
+    ]
+  }
+}
