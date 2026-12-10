@@ -90,11 +90,13 @@ The integration branch adds a public, read-only endpoint:
 - Only `GET` and `OPTIONS` are supported. The existing `/api/content` GET/PUT remains protected by the developer session.
 - The main website loads announcements, promotion cards, game links, and navigation from this endpoint. Its complex How to Use, Issues, and More Info markup stays in the main site's HTML and can be repositioned through `settings.layout`.
 
-### One-time import of existing main-site content
+### Initial content bootstrap
 
-After deploying this admin version, sign in and choose **Import original site content**. This imports the current main site's existing announcements, 35 game links, 5 navigation links, and promotion card into the editor. Items whose IDs already exist are kept rather than overwritten. Review the imported list and click **Save to Worker**.
+The original 44 items are stored in `migration/legacy-content.json`; the matching static asset at `public/migration/legacy-content.json` is served by the Worker. Keep these two files synchronized when changing the initial seed.
 
-Do this import before deploying the matching main-site integration. Do not clear the `CONTENT_KV` namespace.
+If the `content` key is missing from `CONTENT_KV`, the first GET to either `/api/public-content` or the authenticated `/api/content` automatically seeds that key from the static migration asset. Existing KV content is never overwritten by this bootstrap.
+
+The admin's **Import original site content** button also reads `/migration/legacy-content.json`, then requires **Save to Worker** to persist manual changes. Do not clear the `CONTENT_KV` namespace.
 
 - Add Cloudflare WAF/rate-limiting rules where available on your account. Turnstile and the platform's default DDoS protection do not replace authorization or careful rate limiting.
 - Do not put any secret in `public/`, `admin.js`, migration JSON, or GitHub.
