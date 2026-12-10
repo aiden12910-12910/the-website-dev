@@ -111,14 +111,25 @@ function publicCorsHeaders(){
     'Cache-Control':'no-store'
   };
 }
+async function readContentOrSeed(request,env){
+  const existing=await env.CONTENT_KV.get('content');
+  if(existing)return existing;
+  const migrationUrl=new URL('/migration/legacy-content.json',request.url);
+  const migrationResponse=await env.ASSETS.fetch(new Request(migrationUrl,{method:'GET'}));
+  if(!migrationResponse.ok)throw new Error('Migration content asset is unavailable.');
+  const migration=await migrationResponse.json();
+  if(!migration||!Array.isArray(migration.items))throw new Error('Migration content has an invalid format.');
+  const seeded=JSON.stringify(migration);
+  await env.CONTENT_KV.put('content',seeded);
+  return seeded;
+}
 async function publicContent(request,env){
   const origin=request.headers.get('Origin');
   if(origin && origin!==PUBLIC_SITE_ORIGIN)return json({error:'Origin not allowed'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:publicCorsHeaders()});
   if(request.method!=='GET')return new Response(JSON.stringify({error:'Method not allowed'}),{status:405,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
   try{
-    const raw=await env.CONTENT_KV.get('content');
-    if(!raw)return new Response(JSON.stringify({items:[],settings:{numbering:'continuous',moreInfoLockedLast:true,issuesAsSingleElement:true}}),{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
+    const raw=await readContentOrSeed(request,env);
     const parsed=JSON.parse(raw);
     if(!parsed||!Array.isArray(parsed.items))return new Response(JSON.stringify({error:'Stored content has an invalid format'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
     const publicTypes=new Set(['box','link','promo','announcement','nav']);
@@ -144,8 +155,7 @@ async function publicContent(request,env){
 async function apiContent(request,env){
   if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
   if(request.method==='GET'){
-    const raw=await env.CONTENT_KV.get('content');
-    if(!raw)return json({items:[],settings:{numbering:'continuous',moreInfoLockedLast:true,issuesAsSingleElement:true}});
+    const raw=await readContentOrSeed(request,env);
     return new Response(raw,{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
   }
   if(request.method==='PUT'){
