@@ -106,12 +106,13 @@ $('applyItem').onclick=()=>{
     return;
   }
   Object.assign(x,{id:nextId,type:$('type').value,name:$('name').value,content:$('content').value,url:$('url').value,open:$('open').value,enabled:$('enabled').checked,colors:{background:$('bg').value,text:$('fg').value,border:$('border').value}});
-  normalize();render();status('Item updated locally. Click Save to Worker to persist it.');
+  normalize();selected=data.items.indexOf(x);render();status('Item updated locally. Click Save to Worker to persist it.');
 };
 function move(d){
   const j=selected+d;
   if(j<0||j>=data.items.length||data.items[j].lockedLast)return;
   [data.items[selected],data.items[j]]=[data.items[j],data.items[selected]];
+  data.items.forEach((item,index)=>{item.order=index});
   selected=j;normalize();render();
 }
 $('up').onclick=()=>move(-1);$('down').onclick=()=>move(1);
