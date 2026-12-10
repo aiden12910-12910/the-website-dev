@@ -64,8 +64,21 @@ function add(type){
 $('addBox').onclick=()=>add('box');$('addLink').onclick=()=>add('link');$('addPromo').onclick=()=>add('promo');
 $('applyItem').onclick=()=>{
   const x=data.items[selected];
-  Object.assign(x,{type:$('type').value,name:$('name').value,content:$('content').value,url:$('url').value,open:$('open').value,enabled:$('enabled').checked,colors:{background:$('bg').value,text:$('fg').value,border:$('border').value}});
-  normalize();render();
+  if(!x)return;
+  const rawId=$('id').value.trim();
+  const nextId=Number(rawId);
+  if(rawId===''||!Number.isSafeInteger(nextId)){
+    status('ID must be a whole number.');
+    $('id').focus();
+    return;
+  }
+  if(data.items.some((item,i)=>i!==selected&&String(item.id)===String(nextId))){
+    status('That ID is already in use. Choose a unique ID.');
+    $('id').focus();
+    return;
+  }
+  Object.assign(x,{id:nextId,type:$('type').value,name:$('name').value,content:$('content').value,url:$('url').value,open:$('open').value,enabled:$('enabled').checked,colors:{background:$('bg').value,text:$('fg').value,border:$('border').value}});
+  normalize();render();status('Item updated locally. Click Save to Worker to persist it.');
 };
 function move(d){
   const j=selected+d;
