@@ -109,7 +109,7 @@ function githubHeaders(env,extra={}){
  return {Authorization:'Bearer '+env.GITHUB_REPO_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'the-website-dev',...extra};
 }
 function decodeGitHubBase64(value){
- const binary=atob(String(value||'').replace(/\\s/g,''));
+ const binary=atob(String(value||'').replace(/\s/g,''));
  return new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0)));
 }
 function encodeGitHubBase64(value){
