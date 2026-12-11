@@ -4,7 +4,7 @@ let data=null,selected=0,turnstileToken=null,turnstileWidget=null,turnstileInitP
 const DEFAULT_MODULE_ORDER=['announcements','instructions','promo','links','issues','moreInfo','navigation'];
 const MODULE_LABELS={announcements:'Announcements',instructions:'How to use / 使用说明',promo:'Promotion box',links:'Game links',issues:'Issues / Feedback',moreInfo:'More Info / 更多信息',navigation:'Navigation'};
 function ensureData(){if(!data||!Array.isArray(data.items))data={items:[],settings:{}};if(!data.settings||typeof data.settings!=='object')data.settings={};if(!Array.isArray(data.settings.layout))data.settings.layout=DEFAULT_MODULE_ORDER.slice();}
-function status(s){$('status').textContent=s}
+function status(s){for(const id of ['status','editorStatus']){const node=$(id);if(node)node.textContent=s}}
 async function api(path,opts={}){
   const headers=Object.assign({'Content-Type':'application/json'},opts.headers||{});
   const r=await fetch(path,Object.assign({credentials:'include',cache:'no-store'},opts,{headers}));
@@ -41,7 +41,7 @@ $('githubLogin').onclick=()=>{
   $('githubLogin').disabled=true;
   location.href='/auth/github?turnstile='+encodeURIComponent(turnstileToken);
 };
-async function loadContent(){try{data=await api('/api/content');ensureData();render()}catch(e){status(e.message)}}
+async function loadContent(){status('Loading content from GitHub…');try{data=await api('/api/content');ensureData();render();status('Content loaded from GitHub.')}catch(e){status('Could not load content: '+e.message)}}
 function normalize(){
   data.items.sort((a,b)=>(a.order??a.id)-(b.order??b.id));
   const last=data.items.find(x=>x.lockedLast);
@@ -128,10 +128,21 @@ $('applyJson').onclick=()=>{
   try{const v=JSON.parse($('json').value);if(!Array.isArray(v.items))throw new Error('items must be an array');data=v;ensureData();normalize();render()}
   catch(e){alert('Invalid JSON: '+e.message)}
 };
-$('save').onclick=async()=>{
-  try{$('save').disabled=true;normalize();await api('/api/content',{method:'PUT',body:JSON.stringify(data)});status('Saved to GitHub. Deployment follows the main repository deployment settings.');render()}
-  catch(e){status(e.message)}finally{$('save').disabled=false}
-};
+async function saveContent(){
+  const button=$('save');
+  if(button.disabled)return;
+  if(!data||!Array.isArray(data.items)){status('Content is not ready yet. Reload from GitHub and try again.');return}
+  button.disabled=true;
+  status('Saving to GitHub…');
+  try{
+    normalize();
+    const result=await api('/api/content',{method:'PUT',body:JSON.stringify(data)});
+    render();
+    status('Saved to GitHub. Commit: '+(result.commit||'created')+'. Main-site deployment follows its repository settings.');
+  }catch(e){status('Save failed: '+e.message)}
+  finally{button.disabled=false}
+}
+$('save').addEventListener('click',event=>{event.preventDefault();saveContent()});
 $('refresh').onclick=loadContent;
 $('export').onclick=()=>{
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
