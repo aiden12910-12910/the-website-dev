@@ -103,13 +103,13 @@ async function githubCallback(request,env){
 }
 
 const GITHUB_REPOSITORY='aiden12910-12910/the-website';
-const CONTENT_PATH='public/content.json';
+const HTML_PATH='public/index.html';
 function githubHeaders(env,extra={}){
  if(!env.GITHUB_REPO_TOKEN)throw new Error('GITHUB_REPO_TOKEN is not configured on the Dev Worker.');
  return {Authorization:'Bearer '+env.GITHUB_REPO_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'the-website-dev',...extra};
 }
 function decodeGitHubBase64(value){
- const binary=atob(String(value||'').replace(/\s/g,''));
+ const binary=atob(String(value||'').replace(/\\s/g,''));
  return new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0)));
 }
 function encodeGitHubBase64(value){
@@ -117,44 +117,41 @@ function encodeGitHubBase64(value){
  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
  return btoa(binary);
 }
-async function githubContentFile(env){
- const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+CONTENT_PATH+'?ref=main';
+async function githubHtmlFile(env){
+ const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+HTML_PATH+'?ref=main';
  const response=await fetch(url,{headers:githubHeaders(env)});
- if(response.status===404)throw new Error('content.json was not found on the main branch. Merge the main-site content PR first.');
- if(!response.ok)throw new Error('GitHub could not read content.json (HTTP '+response.status+').');
- const file=await response.json(),content=JSON.parse(decodeGitHubBase64(file.content));
- if(!content||!Array.isArray(content.items))throw new Error('The main-site content.json has an invalid format.');
- return {file,content};
+ if(!response.ok)throw new Error('GitHub could not read public/index.html (HTTP '+response.status+').');
+ const file=await response.json(),html=decodeGitHubBase64(file.content);
+ if(!/<\\s*!doctype\\s+html/i.test(html)||!/<html[\\s>]/i.test(html)||!/<body[\\s>]/i.test(html))throw new Error('The main-site HTML failed validation; refusing to edit it.');
+ return {file,html};
 }
 async function apiSession(request,env){
  if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
  return json({authenticated:true,githubConfigured:Boolean(env.GITHUB_REPO_TOKEN)});
 }
-async function apiContent(request,env){
+async function apiHtml(request,env){
  if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
  if(!env.GITHUB_REPO_TOKEN)return json({error:'GITHUB_REPO_TOKEN is not configured on the Dev Worker.'},503);
  if(request.method==='GET'){
-  try{const {content}=await githubContentFile(env);return json(content)}
+  try{const {html,file}=await githubHtmlFile(env);return json({html,sha:file.sha,path:HTML_PATH})}
   catch(error){return json({error:error.message},502)}
  }
  if(request.method==='PUT'){
   if(!sameOrigin(request))return json({error:'Cross-origin request rejected'},403);
   let body;try{body=await request.json()}catch{return json({error:'Invalid JSON'},400)}
-  if(!body||!Array.isArray(body.items))return json({error:'Expected an items array'},400);
-  if(body.items.length>300)return json({error:'Too many content items'},400);
-  if(body.items.filter(x=>x&&x.lockedLast).length>1)return json({error:'Only one lockedLast item is allowed'},400);
-  const allowedTypes=new Set(['box','link','promo','announcement','nav']);
-  if(body.items.some(item=>!item||!allowedTypes.has(item.type)))return json({error:'An item has an unsupported content type'},400);
+  if(typeof body.html!=='string')return json({error:'Expected an html string'},400);
+  if(body.html.length>1500000)return json({error:'HTML is too large (maximum 1.5 MB).'},413);
+  if(!/<\\s*!doctype\\s+html/i.test(body.html)||!/<html[\\s>]/i.test(body.html)||!/<body[\\s>]/i.test(body.html))return json({error:'The document must contain a valid doctype, html, and body element.'},400);
   try{
-   const {file}=await githubContentFile(env),text=JSON.stringify(body,null,2)+'\n';
-   const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+CONTENT_PATH;
-   const response=await fetch(url,{method:'PUT',headers:githubHeaders(env,{'Content-Type':'application/json'}),body:JSON.stringify({message:'Update website content from the-website-dev',content:encodeGitHubBase64(text),sha:file.sha,branch:'main'})});
+   const {file}=await githubHtmlFile(env);
+   const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+HTML_PATH;
+   const response=await fetch(url,{method:'PUT',headers:githubHeaders(env,{'Content-Type':'application/json'}),body:JSON.stringify({message:'Update main website HTML from the-website-dev',content:encodeGitHubBase64(body.html),sha:file.sha,branch:'main'})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok){
     const conflict=response.status===409||response.status===422;
-    return json({error:conflict?'content.json changed on GitHub. Reload before saving again.':'GitHub could not save content.json (HTTP '+response.status+').' },conflict?409:502);
+    return json({error:conflict?'public/index.html changed on GitHub. Reload before saving again.':'GitHub could not save public/index.html (HTTP '+response.status+').' },conflict?409:502);
    }
-   return json({ok:true,commit:result.commit&&result.commit.sha||null,html_url:result.content&&result.content.html_url||null});
+   return json({ok:true,commit:result.commit&&result.commit.sha||null,path:HTML_PATH});
   }catch(error){return json({error:error.message},502)}
  }
  return json({error:'Method not allowed'},405);
@@ -171,7 +168,7 @@ export default {async fetch(request,env){
   if(u.pathname==='/auth/github'&&request.method==='GET')return githubStart(request,env);
   if(u.pathname==='/auth/github/callback'&&request.method==='GET')return githubCallback(request,env);
   if(u.pathname==='/api/session'&&request.method==='GET')return apiSession(request,env);
-  if(u.pathname==='/api/content')return apiContent(request,env);
+  if(u.pathname==='/api/html')return apiHtml(request,env);
   if(u.pathname==='/health')return json({ok:true});
   return env.ASSETS.fetch(request);
 }};
