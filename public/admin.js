@@ -1,24 +1,26 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let data=null,selected=0,turnstileToken=null,turnstileWidget=null,siteKey='';
+let data=null,selected=0,turnstileToken=null,turnstileWidget=null,turnstileInitPromise=null,siteKey='';
 const DEFAULT_MODULE_ORDER=['announcements','instructions','promo','links','issues','moreInfo','navigation'];
 const MODULE_LABELS={announcements:'Announcements',instructions:'How to use / 使用说明',promo:'Promotion box',links:'Game links',issues:'Issues / Feedback',moreInfo:'More Info / 更多信息',navigation:'Navigation'};
 function ensureData(){if(!data||!Array.isArray(data.items))data={items:[],settings:{}};if(!data.settings||typeof data.settings!=='object')data.settings={};if(!Array.isArray(data.settings.layout))data.settings.layout=DEFAULT_MODULE_ORDER.slice();}
 function status(s){$('status').textContent=s}
 async function api(path,opts={}){
   const headers=Object.assign({'Content-Type':'application/json'},opts.headers||{});
-  const r=await fetch(path,Object.assign({credentials:'same-origin',cache:'no-store'},opts,{headers}));
+  const r=await fetch(path,Object.assign({credentials:'include',cache:'no-store'},opts,{headers}));
   let body={};try{body=await r.json()}catch{}
   if(!r.ok)throw new Error(body.error||('Request failed: '+r.status));
   return body;
 }
 async function checkSession(){
-  try{await api('/api/content');return true}catch{return false}
+  try{const session=await api('/api/session');return session.authenticated===true}catch{return false}
 }
 function showEditor(){ $('login').hidden=true;$('editor').hidden=false;loadContent() }
 function showLogin(){ $('login').hidden=false;$('editor').hidden=true;initTurnstile() }
 async function initTurnstile(){
   if(turnstileWidget!==null)return;
+  if(turnstileInitPromise)return turnstileInitPromise;
+  turnstileInitPromise=(async()=>{
   try{
     const config=await api('/api/config');
     siteKey=config.turnstileSiteKey||'';
@@ -31,13 +33,15 @@ async function initTurnstile(){
       'error-callback':()=>{$('githubLogin').disabled=true;turnstileToken=null;status('Security check failed. Please retry.')}
     });
   }catch(e){status('Could not initialize Turnstile: '+e.message)}
+  })();
+  try{await turnstileInitPromise}finally{turnstileInitPromise=null}
 }
 $('githubLogin').onclick=()=>{
   if(!turnstileToken)return;
   $('githubLogin').disabled=true;
   location.href='/auth/github?turnstile='+encodeURIComponent(turnstileToken);
 };
-async function loadContent(){try{data=await api('/api/content');ensureData();render()}catch(e){status(e.message);showLogin()}}
+async function loadContent(){try{data=await api('/api/content');ensureData();render()}catch(e){status(e.message)}}
 function normalize(){
   data.items.sort((a,b)=>(a.order??a.id)-(b.order??b.id));
   const last=data.items.find(x=>x.lockedLast);
@@ -65,7 +69,7 @@ function renderModuleOrder(){
     row.append(up,down);host.append(row);
   });
 }
-function moveModule(index,delta){const next=index+delta;if(next<0||next>=data.settings.layout.length)return;[data.settings.layout[index],data.settings.layout[next]]=[data.settings.layout[next],data.settings.layout[index]];render();status('Module order changed locally. Click Save to Worker to persist it.');}
+function moveModule(index,delta){const next=index+delta;if(next<0||next>=data.settings.layout.length)return;[data.settings.layout[index],data.settings.layout[next]]=[data.settings.layout[next],data.settings.layout[index]];render();status('Module order changed locally. Click Save to GitHub to persist it.');}
 function fill(){
   const x=data.items[selected];if(!x)return;
   [['id','id'],['type','type'],['name','name'],['content','content'],['url','url'],['open','open']].forEach(([a,b])=>$(a).value=x[b]??'');
@@ -80,14 +84,14 @@ function add(type){
 $('addBox').onclick=()=>add('box');$('addLink').onclick=()=>add('link');$('addPromo').onclick=()=>add('promo');
 $('addAnnouncement').onclick=()=>add('announcement');$('addNav').onclick=()=>add('nav');
 $('importLegacy').onclick=async()=>{
-  if(!confirm('Import the original website content into this editor? Existing items with matching IDs will be kept. Click Save to Worker after reviewing.'))return;
+  if(!confirm('Import the original website content into this editor? Existing items with matching IDs will be kept. Click Save to GitHub after reviewing.'))return;
   try{
     const response=await fetch('/migration/legacy-content.json',{cache:'no-store'});if(!response.ok)throw new Error('Migration data could not be loaded: '+response.status);
     const legacy=await response.json();if(!Array.isArray(legacy.items))throw new Error('Migration data format is invalid.');
     ensureData();const ids=new Set(data.items.map(x=>String(x.id)));let added=0;
     legacy.items.forEach(item=>{if(!ids.has(String(item.id))){data.items.push(item);ids.add(String(item.id));added++}});
     if((!data.settings.layout||data.settings.layout.length===0)&&Array.isArray(legacy.settings?.layout))data.settings.layout=legacy.settings.layout.slice();
-    normalize();selected=Math.max(0,data.items.length-1);render();status('Imported '+added+' original items. Review the list, then click Save to Worker.');
+    normalize();selected=Math.max(0,data.items.length-1);render();status('Imported '+added+' original items. Review the list, then click Save to GitHub.');
   }catch(e){status('Import failed: '+e.message)}
 };
 $('applyItem').onclick=()=>{
@@ -106,7 +110,7 @@ $('applyItem').onclick=()=>{
     return;
   }
   Object.assign(x,{id:nextId,type:$('type').value,name:$('name').value,content:$('content').value,url:$('url').value,open:$('open').value,enabled:$('enabled').checked,colors:{background:$('bg').value,text:$('fg').value,border:$('border').value}});
-  normalize();selected=data.items.indexOf(x);render();status('Item updated locally. Click Save to Worker to persist it.');
+  normalize();selected=data.items.indexOf(x);render();status('Item updated locally. Click Save to GitHub to persist it.');
 };
 function move(d){
   const j=selected+d;
@@ -125,7 +129,7 @@ $('applyJson').onclick=()=>{
   catch(e){alert('Invalid JSON: '+e.message)}
 };
 $('save').onclick=async()=>{
-  try{$('save').disabled=true;normalize();await api('/api/content',{method:'PUT',body:JSON.stringify(data)});status('Saved successfully.');render()}
+  try{$('save').disabled=true;normalize();await api('/api/content',{method:'PUT',body:JSON.stringify(data)});status('Saved to GitHub. Deployment follows the main repository deployment settings.');render()}
   catch(e){status(e.message)}finally{$('save').disabled=false}
 };
 $('refresh').onclick=loadContent;

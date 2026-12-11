@@ -1,0 +1,14 @@
+// Example only. This file is intentionally not imported by src/index.js.
+// Before using it, add Actions: write permission to the NEW token and explicitly
+// enable a protected API route. It is not active in the current deployment.
+export async function dispatchWorkflowExample(env, workflowFile, ref = 'main', inputs = {}) {
+  if (env.ENABLE_GITHUB_ACTIONS !== 'true') throw new Error('GitHub Actions dispatch is disabled.');
+  if (!env.GITHUB_REPO_TOKEN) throw new Error('GITHUB_REPO_TOKEN is not configured.');
+  const response = await fetch('https://api.github.com/repos/aiden12910-12910/the-website/actions/workflows/' + encodeURIComponent(workflowFile) + '/dispatches', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.GITHUB_REPO_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', 'User-Agent': 'the-website-dev' },
+    body: JSON.stringify({ ref, inputs })
+  });
+  if (!response.ok) throw new Error('GitHub Actions dispatch failed (HTTP ' + response.status + ').');
+  return { ok: true };
+}

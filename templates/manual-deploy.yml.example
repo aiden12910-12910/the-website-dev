@@ -1,0 +1,13 @@
+# Example only: move to .github/workflows/manual-deploy.yml in the main repository
+# only after the user explicitly chooses to enable this workflow.
+name: Manual deployment example
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: echo "Manual workflow template is prepared but not active."

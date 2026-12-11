@@ -101,74 +101,63 @@ async function githubCallback(request,env){
     'Cache-Control':'no-store'
   }});
 }
-const PUBLIC_SITE_ORIGIN='https://the-website.plat1num.dpdns.org';
-function publicCorsHeaders(){
-  return {
-    'Access-Control-Allow-Origin':PUBLIC_SITE_ORIGIN,
-    'Access-Control-Allow-Methods':'GET, OPTIONS',
-    'Access-Control-Allow-Headers':'Content-Type',
-    'Vary':'Origin',
-    'Cache-Control':'no-store'
-  };
+
+const GITHUB_REPOSITORY='aiden12910-12910/the-website';
+const CONTENT_PATH='public/content.json';
+function githubHeaders(env,extra={}){
+ if(!env.GITHUB_REPO_TOKEN)throw new Error('GITHUB_REPO_TOKEN is not configured on the Dev Worker.');
+ return {Authorization:'Bearer '+env.GITHUB_REPO_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'the-website-dev',...extra};
 }
-async function readContentOrSeed(request,env){
-  const existing=await env.CONTENT_KV.get('content');
-  if(existing)return existing;
-  const migrationUrl=new URL('/migration/legacy-content.json',request.url);
-  const migrationResponse=await env.ASSETS.fetch(new Request(migrationUrl,{method:'GET'}));
-  if(!migrationResponse.ok)throw new Error('Migration content asset is unavailable.');
-  const migration=await migrationResponse.json();
-  if(!migration||!Array.isArray(migration.items))throw new Error('Migration content has an invalid format.');
-  const seeded=JSON.stringify(migration);
-  await env.CONTENT_KV.put('content',seeded);
-  return seeded;
+function decodeGitHubBase64(value){
+ const binary=atob(String(value||'').replace(/\s/g,''));
+ return new TextDecoder().decode(Uint8Array.from(binary,c=>c.charCodeAt(0)));
 }
-async function publicContent(request,env){
-  const origin=request.headers.get('Origin');
-  if(origin && origin!==PUBLIC_SITE_ORIGIN)return json({error:'Origin not allowed'},403);
-  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:publicCorsHeaders()});
-  if(request.method!=='GET')return new Response(JSON.stringify({error:'Method not allowed'}),{status:405,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
-  try{
-    const raw=await readContentOrSeed(request,env);
-    const parsed=JSON.parse(raw);
-    if(!parsed||!Array.isArray(parsed.items))return new Response(JSON.stringify({error:'Stored content has an invalid format'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
-    const publicTypes=new Set(['box','link','promo','announcement','nav']);
-    const items=parsed.items.filter(item=>item&&publicTypes.has(item.type)).map(item=>({
-      id:item.id,
-      order:item.order,
-      type:item.type,
-      name:typeof item.name==='string'?item.name:'',
-      content:typeof item.content==='string'?item.content:'',
-      url:typeof item.url==='string'?item.url:'',
-      open:item.open==='opensiteinside'?'opensiteinside':'href',
-      enabled:item.enabled!==false,
-      lockedLast:item.lockedLast===true
-    }));
-    const allowedModules=new Set(['announcements','instructions','promo','links','issues','moreInfo','navigation']);
-    const layout=Array.isArray(parsed.settings&&parsed.settings.layout)
-      ?parsed.settings.layout.filter(key=>allowedModules.has(key))
-      :['announcements','instructions','promo','links','issues','moreInfo','navigation'];
-    const safePayload={items,settings:{layout}};
-    return new Response(JSON.stringify(safePayload),{headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}});
-  }catch{return new Response(JSON.stringify({error:'Content is temporarily unavailable'}),{status:503,headers:{...publicCorsHeaders(),'content-type':'application/json; charset=utf-8'}})}
+function encodeGitHubBase64(value){
+ const bytes=enc.encode(value);let binary='';
+ for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+ return btoa(binary);
+}
+async function githubContentFile(env){
+ const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+CONTENT_PATH+'?ref=main';
+ const response=await fetch(url,{headers:githubHeaders(env)});
+ if(response.status===404)throw new Error('content.json was not found on the main branch. Merge the main-site content PR first.');
+ if(!response.ok)throw new Error('GitHub could not read content.json (HTTP '+response.status+').');
+ const file=await response.json(),content=JSON.parse(decodeGitHubBase64(file.content));
+ if(!content||!Array.isArray(content.items))throw new Error('The main-site content.json has an invalid format.');
+ return {file,content};
+}
+async function apiSession(request,env){
+ if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
+ return json({authenticated:true,githubConfigured:Boolean(env.GITHUB_REPO_TOKEN)});
 }
 async function apiContent(request,env){
-  if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
-  if(request.method==='GET'){
-    const raw=await readContentOrSeed(request,env);
-    return new Response(raw,{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
-  }
-  if(request.method==='PUT'){
-    if(!sameOrigin(request))return json({error:'Cross-origin request rejected'},403);
-    let body;
-    try{body=await request.json()}catch{return json({error:'Invalid JSON'},400)}
-    if(!body||!Array.isArray(body.items))return json({error:'Expected an items array'},400);
-    const last=body.items.filter(x=>x&&x.lockedLast);
-    if(last.length>1)return json({error:'Only one lockedLast item is allowed'},400);
-    await env.CONTENT_KV.put('content',JSON.stringify(body));
-    return json({ok:true});
-  }
-  return json({error:'Method not allowed'},405);
+ if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
+ if(!env.GITHUB_REPO_TOKEN)return json({error:'GITHUB_REPO_TOKEN is not configured on the Dev Worker.'},503);
+ if(request.method==='GET'){
+  try{const {content}=await githubContentFile(env);return json(content)}
+  catch(error){return json({error:error.message},502)}
+ }
+ if(request.method==='PUT'){
+  if(!sameOrigin(request))return json({error:'Cross-origin request rejected'},403);
+  let body;try{body=await request.json()}catch{return json({error:'Invalid JSON'},400)}
+  if(!body||!Array.isArray(body.items))return json({error:'Expected an items array'},400);
+  if(body.items.length>300)return json({error:'Too many content items'},400);
+  if(body.items.filter(x=>x&&x.lockedLast).length>1)return json({error:'Only one lockedLast item is allowed'},400);
+  const allowedTypes=new Set(['box','link','promo','announcement','nav']);
+  if(body.items.some(item=>!item||!allowedTypes.has(item.type)))return json({error:'An item has an unsupported content type'},400);
+  try{
+   const {file}=await githubContentFile(env),text=JSON.stringify(body,null,2)+'\n';
+   const url='https://api.github.com/repos/'+GITHUB_REPOSITORY+'/contents/'+CONTENT_PATH;
+   const response=await fetch(url,{method:'PUT',headers:githubHeaders(env,{'Content-Type':'application/json'}),body:JSON.stringify({message:'Update website content from the-website-dev',content:encodeGitHubBase64(text),sha:file.sha,branch:'main'})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok){
+    const conflict=response.status===409||response.status===422;
+    return json({error:conflict?'content.json changed on GitHub. Reload before saving again.':'GitHub could not save content.json (HTTP '+response.status+').' },conflict?409:502);
+   }
+   return json({ok:true,commit:result.commit&&result.commit.sha||null,html_url:result.content&&result.content.html_url||null});
+  }catch(error){return json({error:error.message},502)}
+ }
+ return json({error:'Method not allowed'},405);
 }
 export default {async fetch(request,env){
   const u=new URL(request.url);
@@ -181,7 +170,7 @@ export default {async fetch(request,env){
   }
   if(u.pathname==='/auth/github'&&request.method==='GET')return githubStart(request,env);
   if(u.pathname==='/auth/github/callback'&&request.method==='GET')return githubCallback(request,env);
-  if(u.pathname==='/api/public-content')return publicContent(request,env);
+  if(u.pathname==='/api/session'&&request.method==='GET')return apiSession(request,env);
   if(u.pathname==='/api/content')return apiContent(request,env);
   if(u.pathname==='/health')return json({ok:true});
   return env.ASSETS.fetch(request);
