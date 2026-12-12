@@ -105,7 +105,9 @@ function renderWorkflows(items){
   const foot=el('div','workflow-card-foot');foot.append(el('span','muted','Workflow ID '+w.id));
   const run=button('Run workflow','button-primary',async()=>{
    const ref=prompt('Branch or tag to run this workflow on:','main');if(ref===null)return;
-   try{await post('/api/workflows/'+w.id+'/dispatch',{ref});notify('Workflow dispatch request sent.');await loadActions()}catch(e){notify(e.message,true)}
+   const rawInputs=prompt('Optional workflow inputs as a JSON object:','{}');if(rawInputs===null)return;
+   let inputs={};try{inputs=JSON.parse(rawInputs);if(!inputs||Array.isArray(inputs)||typeof inputs!=='object')throw new Error('Inputs must be a JSON object.')}catch(e){notify('Invalid workflow inputs: '+e.message,true);return}
+   try{await post('/api/workflows/'+w.id+'/dispatch',{ref,inputs});notify('Workflow dispatch request sent.');await loadActions()}catch(e){notify(e.message,true)}
   });foot.append(run);
   if(w.state==='active')foot.append(button('Disable','button-quiet',async()=>{if(!confirm('Disable '+w.name+'?'))return;try{await post('/api/workflows/'+w.id+'/disable');notify('Workflow disabled.');await loadActions()}catch(e){notify(e.message,true)}}));
   else foot.append(button('Enable','button-quiet',async()=>{try{await post('/api/workflows/'+w.id+'/enable');notify('Workflow enabled.');await loadActions()}catch(e){notify(e.message,true)}}));
@@ -122,7 +124,10 @@ function renderRuns(items){
   actions.className='table-actions';
   actions.append(button('Details','button-small',()=>showRunDetails(run)));
   if(['queued','in_progress'].includes(run.status))actions.append(button('Cancel','button-small button-danger',async()=>{if(!confirm('Cancel workflow run #'+run.id+'?'))return;try{await post('/api/runs/'+run.id+'/cancel');notify('Cancellation requested.');await loadActions()}catch(e){notify(e.message,true)}}));
-  if(run.status==='completed'&&run.conclusion!=='success')actions.append(button('Re-run','button-small',async()=>{if(!confirm('Re-run workflow #'+run.id+'?'))return;try{await post('/api/runs/'+run.id+'/rerun');notify('Re-run requested.');await loadActions()}catch(e){notify(e.message,true)}}));
+  if(run.status==='completed'&&run.conclusion!=='success'){
+   actions.append(button('Re-run all','button-small',async()=>{if(!confirm('Re-run workflow #'+run.id+'?'))return;try{await post('/api/runs/'+run.id+'/rerun');notify('Re-run requested.');await loadActions()}catch(e){notify(e.message,true)}}));
+   actions.append(button('Retry failed jobs','button-small',async()=>{if(!confirm('Retry failed jobs for workflow #'+run.id+'?'))return;try{await post('/api/runs/'+run.id+'/rerun-failed');notify('Failed-job retry requested.');await loadActions()}catch(e){notify(e.message,true)}}));
+  }
   tr.append(name,status,branch,started,actions);body.append(tr);
  });
 }
