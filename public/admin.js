@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const REPO_URL='https://github.com/aiden12910-12910/the-website';
-let turnstileToken=null,turnstileWidget=null,activeView='actions',toastTimer=null;
+let turnstileToken=null,turnstileWidget=null,turnstileInitPromise=null,loginInProgress=false,activeView='actions',toastTimer=null;
 const viewMeta={
  actions:['WORKSPACE / AUTOMATION','Actions','Discover workflows, trigger runs and inspect execution results.'],
  deployments:['WORKSPACE / DELIVERY','Deployments','Inspect Cloudflare Worker deployments and reapply the active version.'],
@@ -45,23 +45,85 @@ async function checkSession(){
  catch{}
  $('login').hidden=false;$('app').hidden=true;initTurnstile();return false;
 }
+function waitForTurnstile(timeout=15000){
+ return new Promise((resolve,reject)=>{
+  const started=Date.now();
+  const check=()=>{
+   if(window.turnstile&&typeof window.turnstile.render==='function'){resolve(window.turnstile);return}
+   if(Date.now()-started>=timeout){reject(new Error('Cloudflare Turnstile did not load. Check network or content blockers, then retry.'));return}
+   setTimeout(check,100);
+  };
+  check();
+ });
+}
 async function initTurnstile(){
  if(turnstileWidget!==null)return;
- const start=async()=>{
-  try{
-   const config=await api('/api/config');
-   if(!config.turnstileSiteKey){$('loginStatus').textContent='Turnstile Site Key is not configured on the Worker.';return}
-   if(!window.turnstile){$('loginStatus').textContent='Security check is loading. Refresh if it does not appear.';return}
-   turnstileWidget=window.turnstile.render('#turnstile',{sitekey:config.turnstileSiteKey,action:'login',
-    callback:token=>{turnstileToken=token;$('githubLogin').disabled=false;$('loginStatus').textContent='Security check completed.'},
-    'expired-callback':()=>{turnstileToken=null;$('githubLogin').disabled=true;$('loginStatus').textContent='Security check expired. Verify again.'},
-    'error-callback':()=>{turnstileToken=null;$('githubLogin').disabled=true;$('loginStatus').textContent='Security check failed. Please retry.'}
-   });
-  }catch(error){$('loginStatus').textContent='Could not initialize security check: '+error.message}
- };
- if(window.turnstile)start();else window.addEventListener('load',start,{once:true});
+ if(turnstileInitPromise)return turnstileInitPromise;
+ turnstileInitPromise=(async()=>{
+  $('githubLogin').disabled=true;
+  $('retryTurnstile').hidden=true;
+  $('loginStatus').textContent='Loading security check…';
+  const [config,turnstile]=await Promise.all([api('/api/config'),waitForTurnstile()]);
+  if(!config.turnstileSiteKey)throw new Error('Turnstile Site Key is not configured on the Worker.');
+  turnstileWidget=turnstile.render('#turnstile',{
+   sitekey:config.turnstileSiteKey,
+   action:'login',
+   callback:token=>{
+    turnstileToken=token;
+    $('githubLogin').disabled=false;
+    $('retryTurnstile').hidden=true;
+    $('loginStatus').textContent='Security check completed.';
+   },
+   'expired-callback':()=>{
+    turnstileToken=null;
+    $('githubLogin').disabled=true;
+    $('loginStatus').textContent='Security check expired. Please verify again.';
+    if(turnstileWidget!==null)window.turnstile.reset(turnstileWidget);
+   },
+   'error-callback':()=>{
+    turnstileToken=null;
+    $('githubLogin').disabled=true;
+    $('retryTurnstile').hidden=false;
+    $('loginStatus').textContent='Security check failed. Select retry to try again.';
+   }
+  });
+ })().catch(error=>{
+  turnstileToken=null;
+  $('githubLogin').disabled=true;
+  $('retryTurnstile').hidden=false;
+  $('loginStatus').textContent=error.message;
+ }).finally(()=>{turnstileInitPromise=null});
+ return turnstileInitPromise;
 }
-$('githubLogin').addEventListener('click',()=>{if(turnstileToken)location.href='/auth/github?turnstile='+encodeURIComponent(turnstileToken)});
+$('retryTurnstile').addEventListener('click',()=>{
+ turnstileToken=null;
+ $('githubLogin').disabled=true;
+ $('retryTurnstile').hidden=true;
+ if(turnstileWidget!==null&&window.turnstile){
+  try{window.turnstile.reset(turnstileWidget);$('loginStatus').textContent='Retrying security check…'}
+  catch{turnstileWidget=null;initTurnstile()}
+ }else initTurnstile();
+});
+$('githubLogin').addEventListener('click',async()=>{
+ if(!turnstileToken||loginInProgress)return;
+ const token=turnstileToken;
+ turnstileToken=null;
+ loginInProgress=true;
+ $('githubLogin').disabled=true;
+ $('loginStatus').textContent='Verifying security check…';
+ try{
+  const response=await fetch('/auth/github',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({turnstile:token})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'GitHub sign-in could not be started.');
+  if(typeof data.redirect!=='string'||!data.redirect.startsWith('https://github.com/login/oauth/authorize'))throw new Error('The sign-in redirect was invalid.');
+  $('loginStatus').textContent='Redirecting to GitHub…';
+  location.assign(data.redirect);
+ }catch(error){
+  $('loginStatus').textContent=error.message+' Complete the security check again.';
+  if(turnstileWidget!==null&&window.turnstile){try{window.turnstile.reset(turnstileWidget)}catch{$('retryTurnstile').hidden=false}}
+  else $('retryTurnstile').hidden=false;
+ }finally{loginInProgress=false}
+});
 $('logout').addEventListener('click',async()=>{try{await api('/auth/logout',{method:'POST'})}catch{}location.href='/'});
 $('closeModal').addEventListener('click',()=>{$('detailModal').hidden=true});
 $('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').hidden=true});

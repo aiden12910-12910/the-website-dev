@@ -38,14 +38,16 @@ async function auth(request,env){return validSession(cookieValue(request,'twd_se
 function allowedEmails(env){return (env.DEVELOPER_EMAILS||'').split(/[\r\n,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean)}
 function sameOrigin(request){return request.headers.get('Origin')===new URL(request.url).origin}
 async function verifyTurnstile(token,request,env){
- if(!token||!env.TURNSTILE_SECRET)return false;
+ const allowedHosts=new Set(['the-website-dev.plat1num.dpdns.org','localhost','127.0.0.1']);
+ const hostname=new URL(request.url).hostname.toLowerCase();
+ if(!token||!env.TURNSTILE_SECRET||!allowedHosts.has(hostname))return false;
  const form=new FormData();form.set('secret',env.TURNSTILE_SECRET);form.set('response',token);
  const ip=request.headers.get('CF-Connecting-IP');if(ip)form.set('remoteip',ip);
  try{
   const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:form});
   if(!response.ok)return false;
-  const result=await response.json(),hostname=new URL(request.url).hostname;
-  return result.success===true&&(!result.hostname||result.hostname===hostname)&&(!result.action||result.action==='login');
+  const result=await response.json();
+  return result.success===true&&result.hostname===hostname&&result.action==='login';
  }catch{return false}
 }
 function githubHeaders(env,extra={}){
@@ -74,15 +76,17 @@ async function cfRequest(path,env,method='GET',body){
 }
 async function githubStart(request,env){
  const u=new URL(request.url);
- if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.AUTH_SECRET)return new Response('Authentication is not configured.',{status:503});
- if(!await verifyTurnstile(u.searchParams.get('turnstile'),request,env))return new Response('Turnstile verification failed. Go back and try again.',{status:403});
+ if(!sameOrigin(request))return json({error:'Cross-origin request rejected.'},403);
+ if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.AUTH_SECRET||!env.AUTH_KV)return json({error:'Authentication is not configured.'},503);
+ let body;try{body=await request.json()}catch{return json({error:'Invalid request body.'},400)}
+ if(typeof body.turnstile!=='string'||!await verifyTurnstile(body.turnstile,request,env))return json({error:'Turnstile verification failed. Please complete the security check again.'},403);
  const state=b64url(crypto.getRandomValues(new Uint8Array(32)));
  await env.AUTH_KV.put('oauth:'+state,'1',{expirationTtl:600});
  const callback=env.GITHUB_CALLBACK_URL||new URL('/auth/github/callback',u.origin).toString();
  const redirect=new URL('https://github.com/login/oauth/authorize');
  redirect.searchParams.set('client_id',env.GITHUB_CLIENT_ID);redirect.searchParams.set('redirect_uri',callback);
  redirect.searchParams.set('scope','read:user user:email');redirect.searchParams.set('state',state);
- return Response.redirect(redirect.toString(),302);
+ return json({redirect:redirect.toString()});
 }
 async function githubCallback(request,env){
  const u=new URL(request.url),code=u.searchParams.get('code'),state=u.searchParams.get('state');
@@ -203,7 +207,7 @@ export default {async fetch(request,env){
   if(!sameOrigin(request))return json({error:'Cross-origin request rejected'},403);
   return new Response(null,{status:204,headers:{'Set-Cookie':'twd_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0','Cache-Control':'no-store'}});
  }
- if(u.pathname==='/auth/github'&&request.method==='GET')return githubStart(request,env);
+ if(u.pathname==='/auth/github'&&request.method==='POST')return githubStart(request,env);
  if(u.pathname==='/auth/github/callback'&&request.method==='GET')return githubCallback(request,env);
  if(u.pathname==='/api/session'&&request.method==='GET'){
   if(!await auth(request,env))return json({error:'Unauthorized or expired session'},401);
