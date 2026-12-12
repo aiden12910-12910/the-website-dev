@@ -1,57 +1,88 @@
 # the-website-dev
 
-GitHub-OAuth-protected content manager for the public main-site repository.
+GitHub-OAuth-protected developer control center for the main website repository.
+
+## What this console does
+
+The console manages the GitHub repository `aiden12910-12910/the-website` and reads Cloudflare Worker deployment history for the main site.
+
+- **Actions:** discover workflows automatically, view recent runs, trigger workflows, enable/disable workflows, cancel runs, re-run failed runs, inspect jobs and logs.
+- **Deployments:** inspect Cloudflare Worker deployment history and reapply the currently active Worker version.
+- **Repository:** list branches and recent commits.
+- **Pull Requests:** list, create, close, reopen and merge pull requests. Merging requires typing the exact confirmation phrase `MERGE #<number>`.
+- **Issues:** list, create, close and reopen issues.
+- **System Status:** check GitHub repository, Actions and Cloudflare API access.
+
+The content editor and all `/api/html` and `/api/content` editing endpoints have been removed. This Worker does not read or write the main site's `public/index.html`, `content.json`, or page content.
 
 ## Architecture
-- The main repository `aiden12910-12910/the-website` owns `content.json`.
-- The main site's `public/js/site-content.js` reads `./content.json` directly. The main site does not call this Dev Worker to display content.
-- This Worker authenticates developers through GitHub OAuth and a verified-email allowlist.
-- After authentication, the Worker uses a separate fine-grained GitHub token stored as the Cloudflare secret `GITHUB_REPO_TOKEN` to read and update only the main repository's `content.json`.
-- The token is never returned to the browser or placed in public files.
-- The old main-site Worker token used by Issues and the existing Dev Mode Action controls is independent and must not be changed.
 
-## New repository token
-Create a **new fine-grained personal access token**. Do not reuse or replace the existing main-site token.
-- Resource owner: the account that owns the main repository.
-- Repository access: **Only select repositories** → `the-website`.
-- Repository permissions: **Contents: Read and write**.
-- Do not grant Issues, Actions, Administration, or other permissions in this first version.
+- This is a Cloudflare Worker with static assets in `public/`.
+- GitHub OAuth and the verified-email allowlist gate all console access.
+- `AUTH_KV` stores short-lived OAuth state only.
+- The repository token is stored only as a Cloudflare Worker secret and is never returned to browser code.
+- The main website remains an independent Cloudflare Worker named `the-website`.
+- The main repository currently has a `clear-issues.yml` workflow with `workflow_dispatch`; no GitHub Actions source-deployment workflow was found.
+- The main site's `wrangler.jsonc` configures a Worker entry point and static assets. Cloudflare deployment history is therefore queried directly from the Cloudflare Workers API.
 
-Add it to Cloudflare Workers & Pages → `the-website-dev` → Settings → Variables and Secrets as secret `GITHUB_REPO_TOKEN`.
+## Existing authentication settings
 
-The Worker only uses this token after the GitHub OAuth session passes the verified-email allowlist check. The token stays server-side.
+Keep the existing Worker secrets/configuration:
 
-## OAuth and Turnstile
-Keep the existing GitHub OAuth App and Turnstile configuration:
+- `AUTH_SECRET`
+- `DEVELOPER_EMAILS`
 - `GITHUB_CLIENT_ID`
-- `GITHUB_CLIENT_SECRET` (secret)
-- `AUTH_SECRET` (secret)
+- `GITHUB_CLIENT_SECRET`
+- `TURNSTILE_SECRET`
 - `TURNSTILE_SITE_KEY`
-- `TURNSTILE_SECRET` (secret)
-- `DEVELOPER_EMAILS` (verified GitHub emails allowed to enter)
-- Optional `GITHUB_CALLBACK_URL` = `https://the-website-dev.plat1num.dpdns.org/auth/github/callback`
+- `GITHUB_CALLBACK_URL` (optional; if set, use `https://the-website-dev.plat1num.dpdns.org/auth/github/callback`)
 
-OAuth requests only `read:user user:email` and are used for identity verification, not repository writes. Repository writes use the separate `GITHUB_REPO_TOKEN`.
+Keep the existing `AUTH_KV` binding. `CONTENT_KV` is not used and is not required.
 
-## Cloudflare bindings
-Only `AUTH_KV` remains for short-lived OAuth state. `CONTENT_KV` is no longer used. Keep its existing namespace intact until the new flow is verified; it can be detached later.
+## Update GitHub token permissions
 
-## Content editing
-The admin reads and writes repository `aiden12910-12910/the-website`, branch `main`, file `public/content.json`. Save creates a normal commit. If the main site is connected to GitHub for deployment, its existing integration handles deployment. This project does not add or enable a new deployment trigger.
+The existing `GITHUB_REPO_TOKEN` is currently documented as Contents-only. The new console needs additional least-privilege permissions on **only** the `the-website` repository.
 
-The migration JSON remains available as a fallback import source during transition. The main site's local `content.json` is the source of truth.
+Create/update a fine-grained token with:
 
-## GitHub Actions (prepared, not enabled)
-Action-dispatch helper and workflow examples are stored under `templates/` as examples only. They are not imported by the Worker, no Actions API route is registered, and they are not active workflows. Do not enable them until explicitly requested.
+- **Repository access:** Only select repositories → `the-website`.
+- **Metadata:** Read-only.
+- **Contents:** Read-only (used for repository metadata/commit and branch browsing).
+- **Actions:** Read and write (workflow discovery, dispatch, enable/disable, run cancellation/retry, job and log inspection).
+- **Issues:** Read and write (list/create/close/reopen).
+- **Pull requests:** Read and write (list/create/close/reopen/merge).
 
-The main site's existing Dev Mode panel, Issues submission, and Clear GitHub Issues Action activation are not modified. Keep its existing Worker token and configuration unchanged.
+Store it as the Worker secret `GITHUB_REPO_TOKEN`. Do not paste the token into chat, HTML, JavaScript, GitHub files, or public variables.
 
-## Deployment and verification
-1. Add `GITHUB_REPO_TOKEN` as a Cloudflare Worker secret.
-2. Keep the existing OAuth, Turnstile, `AUTH_SECRET`, developer allowlist, and `AUTH_KV` configuration.
-3. Deploy this Worker.
-4. Sign in with an allowlisted GitHub account.
-5. Confirm the editor loads `content.json` from the main repository, make a harmless test edit, save, and verify the GitHub commit.
-6. Merge the main-site content PR before using the GitHub-backed editor.
+If a GitHub operation returns 403, check the permission named in the API error and add only that missing permission.
 
-Never put the new token in `public/`, browser JavaScript, HTML, or Git.
+## Cloudflare deployment access
+
+To read deployment history and reapply the currently active Worker version, add these as Worker secrets:
+
+- `CLOUDFLARE_API_TOKEN`: an API token scoped to the account containing the main `the-website` Worker, with **Workers Scripts Read** and **Workers Scripts Write** permissions.
+- `CLOUDFLARE_ACCOUNT_ID`: the account ID containing the main `the-website` Worker.
+
+The account ID is not a credential, but is stored as a secret here to keep all Worker configuration values in one place.
+
+The console's deployment action creates a new Cloudflare deployment using the version allocation of the latest deployment. It **does not rebuild source code** and is labelled “Reapply active version” in the UI. A true source rebuild/redeploy pipeline is not currently present in the main repository; adding one would require a separate reviewed change to the main repository and a build/deploy workflow.
+
+Without the two Cloudflare secrets, the rest of the GitHub console remains usable and the deployment page reports that Cloudflare access is not configured.
+
+## Security and operation notes
+
+- All API routes except public configuration and OAuth callbacks require a valid developer session.
+- Write routes require a same-origin request.
+- Merge requires the exact phrase `MERGE #<number>` and an authenticated session.
+- Destructive repository administration, secret management, repository deletion, and branch deletion are intentionally not exposed.
+- No Cloudflare secret, KV binding, deployment, or existing PR is changed by preparing this branch.
+- Do not enable or deploy this branch until the PR has been reviewed and merged by the repository owner.
+
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+The Worker uses the existing Wrangler configuration in `wrangler.jsonc`.
