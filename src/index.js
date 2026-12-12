@@ -110,7 +110,7 @@ async function protectedApi(request,env){
  const url=new URL(request.url),path=url.pathname,method=request.method;
  if(method!=='GET'&&!sameOrigin(request))return json({error:'Cross-origin request rejected'},403);
  const proxy=async(githubPath,opts={})=>{
-  try{const result=await github(githubPath,env,opts);return json(result.data||{},result.status===204?200:result.status===204?200:result.status)}
+  try{const result=await github(githubPath,env,opts);return json(result.data||{},result.status===204?200:result.status)}
   catch(error){return json({error:error.message},503)}
  };
  if(path==='/api/workflows'&&method==='GET')return proxy('/actions/workflows?per_page=100');
@@ -153,7 +153,7 @@ async function protectedApi(request,env){
    const ref=String(body.ref||'main');
    if(!/^[A-Za-z0-9._/-]{1,100}$/.test(ref)||ref.includes('..'))return json({error:'Invalid branch or tag ref.'},400);
    const result=await github('/actions/workflows/'+id+'/dispatches',env,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,inputs:body.inputs||{}})});
-   return json(result.data||{ok:result.ok},result.status===204?200:result.status===204?200:result.status);
+   return json(result.data||{ok:result.ok},result.status===204?200:result.status);
   }
   const result=await github('/actions/workflows/'+id+'/'+(action==='enable'?'enable':'disable'),env,{method:'PUT'});
   return json(result.data||{ok:result.ok},result.status===204?200:result.status);
