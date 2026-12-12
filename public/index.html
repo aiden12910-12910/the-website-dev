@@ -1,41 +1,120 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>the-website-dev · HTML Editor</title>
-<link rel="stylesheet" href="admin.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>the-website-dev · Control Center</title>
+<link rel="stylesheet" href="/admin.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<style>
-#htmlSource{display:block;width:100%;min-height:68vh;box-sizing:border-box;resize:vertical;padding:14px;border:1px solid #888;border-radius:8px;background:#111;color:#eee;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
-.editor-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-#editorStatus{padding:10px 12px;border-radius:6px;background:#eef4ff;color:#17365d;white-space:pre-wrap}
-#fileInfo{font-size:13px;opacity:.75}
-</style>
 </head>
 <body>
-<header><h1>the-website-dev</h1><span>Direct HTML Editor</span></header>
-<main>
-<section class="notice" id="login">
-<h2>Developer sign-in</h2>
-<p>Complete the security check, then sign in with GitHub. Access is limited to verified email addresses on the Worker allowlist.</p>
-<div id="turnstile"></div><p id="status" role="status" aria-live="polite"></p>
-<button id="githubLogin" disabled>Continue with GitHub</button>
-<p class="muted">GitHub confirms your verified email address.</p>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="the-website-dev home"><span class="brand-mark">W</span><span><strong>the-website</strong><small>DEVELOPER CONTROL CENTER</small></span></a>
+  <div class="topbar-right"><span class="connection"><i></i> SECURE CONSOLE</span><span id="userEmail" class="user-email"></span><button id="logout" class="button button-quiet" type="button" hidden>Sign out</button></div>
+</header>
+
+<section id="login" class="login-wrap">
+  <div class="login-card">
+    <div class="eyebrow">RESTRICTED ACCESS · DEVELOPERS ONLY</div>
+    <div class="login-symbol">W<span>+</span></div>
+    <h1>Developer access</h1>
+    <p>Sign in with GitHub using a verified email address on the developer allowlist.</p>
+    <div id="turnstile" class="turnstile-slot"></div>
+    <button id="githubLogin" class="button button-primary button-wide" disabled>Continue with GitHub <span>↗</span></button>
+    <p id="loginStatus" class="status-line" role="status" aria-live="polite">Complete the security check to continue.</p>
+    <div class="login-foot"><span class="lock-icon">⌑</span> Protected by GitHub OAuth and Cloudflare Turnstile</div>
+  </div>
 </section>
-<section id="editor" hidden>
-<h2>Edit main-site HTML</h2>
-<p id="fileInfo">Loading…</p>
-<p>This editor changes the actual <code>public/index.html</code> file in the main website repository. Saving creates a GitHub commit.</p>
-<p id="editorStatus" role="status" aria-live="polite">Waiting…</p>
-<div class="editor-toolbar">
-<button id="reload" type="button">Reload from GitHub</button>
-<button id="saveHtml" type="button">Save HTML to GitHub</button>
-<button id="download" type="button">Download backup</button>
-<button id="logout" type="button">Sign out</button>
+
+<div id="app" class="app-shell" hidden>
+  <aside class="sidebar">
+    <div class="sidebar-label">WORKSPACE</div>
+    <button class="nav-item active" data-view="actions"><span class="nav-icon">⌘</span><span>Actions</span><b id="navRunCount">—</b></button>
+    <button class="nav-item" data-view="deployments"><span class="nav-icon">⇧</span><span>Deployments</span></button>
+    <div class="sidebar-label sidebar-spaced">REPOSITORY</div>
+    <button class="nav-item" data-view="repository"><span class="nav-icon">▤</span><span>Repository</span></button>
+    <button class="nav-item" data-view="pulls"><span class="nav-icon">⑂</span><span>Pull Requests</span></button>
+    <button class="nav-item" data-view="issues"><span class="nav-icon">◎</span><span>Issues</span></button>
+    <div class="sidebar-bottom">
+      <div class="sidebar-label">SYSTEM</div>
+      <button class="nav-item" data-view="system"><span class="nav-icon">◈</span><span>System Status</span></button>
+      <div class="repo-chip"><span class="repo-dot"></span><span><strong>aiden12910-12910</strong><small>the-website · main</small></span></div>
+      <div class="sidebar-version">CONTROL CENTER <span>v3</span></div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-heading">
+      <div><div class="eyebrow" id="viewEyebrow">WORKSPACE / AUTOMATION</div><h1 id="viewTitle">Actions</h1><p id="viewDescription">Discover workflows, trigger runs and inspect execution results.</p></div>
+      <div class="heading-actions"><span class="live-indicator"><i></i> LIVE DATA</span><button id="refreshView" class="button button-secondary" type="button">↻ Refresh</button></div>
+    </div>
+
+    <section class="view active" id="view-actions">
+      <div class="stats-grid">
+        <article class="stat-card"><span>WORKFLOWS</span><strong id="statWorkflows">—</strong><small>Detected in repository</small></article>
+        <article class="stat-card"><span>RECENT RUNS</span><strong id="statRuns">—</strong><small>Latest activity</small></article>
+        <article class="stat-card"><span>RUNNING NOW</span><strong id="statRunning">—</strong><small>Queued or in progress</small></article>
+      </div>
+      <div class="section-head"><div><h2>Workflow catalog</h2><p>Detected automatically from <code>.github/workflows</code>.</p></div><span class="section-tag">GITHUB ACTIONS</span></div>
+      <div id="workflowList" class="workflow-grid"><div class="loading-card">Loading workflows…</div></div>
+      <div class="section-head section-head-gap"><div><h2>Recent runs</h2><p>Execution status, branch, event and run details.</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>WORKFLOW</th><th>STATUS</th><th>BRANCH</th><th>STARTED</th><th>ACTIONS</th></tr></thead><tbody id="runsBody"><tr><td colspan="5" class="empty-cell">Loading runs…</td></tr></tbody></table></div>
+    </section>
+
+    <section class="view" id="view-deployments">
+      <div class="notice-card"><div class="notice-icon">i</div><div><strong>Cloudflare Worker deployment</strong><p>The main site is deployed as a Cloudflare Worker. This panel reads Cloudflare deployment history. “Reapply active version” creates a new deployment using the currently active version; it does not rebuild source files.</p></div></div>
+      <div class="section-head"><div><h2>Deployment history</h2><p id="deploymentSubtitle">Checking Cloudflare connection…</p></div><button id="reapplyDeployment" class="button button-primary" type="button">↻ Reapply active version</button></div>
+      <div id="deploymentList" class="deployment-list"><div class="loading-card">Loading deployment history…</div></div>
+    </section>
+
+    <section class="view" id="view-repository">
+      <div class="section-head"><div><h2>Branches</h2><p>Current repository branches and latest commit references.</p></div></div>
+      <div id="branchList" class="branch-grid"><div class="loading-card">Loading branches…</div></div>
+      <div class="section-head section-head-gap"><div><h2>Recent commits</h2><p>Latest changes on the repository.</p></div></div>
+      <div id="commitList" class="commit-list"><div class="loading-card">Loading commits…</div></div>
+    </section>
+
+    <section class="view" id="view-pulls">
+      <div class="form-card">
+        <div class="section-head"><div><h2>Create pull request</h2><p>Open a PR between existing branches.</p></div><span class="section-tag">REVIEW FLOW</span></div>
+        <form id="createPullForm" class="form-grid">
+          <label class="field field-full">Title<input name="title" maxlength="250" required placeholder="Describe the proposed change"></label>
+          <label class="field">Head branch<input name="head" required placeholder="feature/branch-name"></label>
+          <label class="field">Base branch<input name="base" value="main" required></label>
+          <label class="field field-full">Description<textarea name="body" rows="3" placeholder="What changes and why?"></textarea></label>
+          <div class="form-actions"><button class="button button-primary" type="submit">Create pull request</button><span id="pullFormStatus" class="inline-status"></span></div>
+        </form>
+      </div>
+      <div class="section-head section-head-gap"><div><h2>Pull requests</h2><p>Review, close, reopen or merge with explicit confirmation.</p></div></div>
+      <div id="pullList" class="record-list"><div class="loading-card">Loading pull requests…</div></div>
+    </section>
+
+    <section class="view" id="view-issues">
+      <div class="form-card">
+        <div class="section-head"><div><h2>Create issue</h2><p>Record a bug, request or task in the main repository.</p></div></div>
+        <form id="createIssueForm" class="form-grid">
+          <label class="field field-full">Title<input name="title" maxlength="250" required placeholder="Issue title"></label>
+          <label class="field field-full">Description<textarea name="body" rows="4" required placeholder="Describe the issue or request…"></textarea></label>
+          <div class="form-actions"><button class="button button-primary" type="submit">Create issue</button><span id="issueFormStatus" class="inline-status"></span></div>
+        </form>
+      </div>
+      <div class="section-head section-head-gap"><div><h2>Issues</h2><p>Open and closed issues from the main repository.</p></div></div>
+      <div id="issueList" class="record-list"><div class="loading-card">Loading issues…</div></div>
+    </section>
+
+    <section class="view" id="view-system">
+      <div class="section-head"><div><h2>System diagnostics</h2><p>Live checks for repository access and deployment integration.</p></div><span class="section-tag">READ-ONLY CHECKS</span></div>
+      <div id="systemChecks" class="system-grid"><div class="loading-card">Running diagnostics…</div></div>
+      <div class="form-card system-info"><h3>Security model</h3><ul><li>GitHub OAuth verifies the developer identity and allowlisted email.</li><li>Repository credentials remain in Worker secrets and are never sent to the browser.</li><li>All write APIs require an authenticated session and same-origin request.</li><li>PR merges require typing the exact PR confirmation phrase.</li><li>High-risk repository administration and destructive branch deletion are not exposed.</li></ul></div>
+    </section>
+    <footer class="page-footer"><span>the-website-dev · Developer Control Center</span><span>Changes are made through GitHub and Cloudflare APIs.</span></footer>
+  </main>
 </div>
-<textarea id="htmlSource" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Main website HTML source"></textarea>
-</section>
-</main>
-<script src="admin.js"></script>
+
+<div id="detailModal" class="modal" hidden><div class="modal-panel"><div class="modal-head"><strong id="modalTitle">Run details</strong><button id="closeModal" class="button button-quiet" type="button">Close</button></div><pre id="modalContent"></pre></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/admin.js"></script>
 </body>
 </html>
